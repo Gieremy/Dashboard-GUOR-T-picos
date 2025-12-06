@@ -23,15 +23,16 @@ SmartSuite API → Python ETL → Supabase → Streamlit Dashboard
 
 ### Prerrequisitos
 - Python 3.11+
-- Docker (opcional)
+- Docker Compose (opcional)
 - Cuenta en Supabase
-- Cuenta en SmartSuite
+- Cuenta en Airtable
+- Variables de entorno configuradas
 
-### Setup Local
+### Setup Local (Sin Docker)
 ```bash
 # Clonar repositorio
-git clone https://github.com/TU-USUARIO/guor-analytics-dashboard.git
-cd guor-analytics-dashboard
+git clone https://github.com/Gieremy/Dashboard-GUOR-T-picos.git
+cd Dashboard-GUOR-T-picos
 
 # Crear entorno virtual
 python -m venv venv
@@ -41,25 +42,29 @@ source venv/bin/activate  # En Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
 # Configurar variables de entorno
-cp .env.example .env
-# Editar .env con tus credenciales
+# Copia el archivo .env con tus credenciales de Airtable y Supabase
+# AIRTABLE_API_KEY, AIRTABLE_BASE_ID, SUPABASE_URL, SUPABASE_KEY, etc.
 
-# Ejecutar migraciones
-python scripts/run_migrations.py
-
-# Iniciar dashboard
+# Iniciar el dashboard
+bash run.sh
+# O directamente:
 streamlit run dashboard/app.py
 ```
 
-### Con Docker
+El dashboard estará disponible en: **http://localhost:8501**
+
+### Con Docker Compose
 ```bash
-docker-compose up -d
+# Asegúrate de tener Docker y Docker Compose instalados
+docker-compose up --build
+
+# El dashboard estará en http://localhost:8501
 ```
 
 ## 📊 Características
 
 ### Pipeline ETL
-- ✅ Extracción automática desde SmartSuite
+- ✅ Extracción automática desde Airtable
 - ✅ Transformación y limpieza de datos
 - ✅ Carga incremental a Supabase
 - ✅ Programación automática (cada hora)
@@ -69,6 +74,7 @@ docker-compose up -d
 - ✅ Análisis de inventario
 - ✅ Gestión de clientes
 - ✅ Reportes de productos
+- ✅ Sincronización en vivo con Airtable
 
 ## 📁 Estructura del Proyecto
 ```

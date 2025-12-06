@@ -12,11 +12,19 @@ services:
       # Credenciales de Airtable y Supabase para el ETL
       AIRTABLE_API_KEY: ${AIRTABLE_API_KEY}
       AIRTABLE_BASE_ID: ${AIRTABLE_BASE_ID}
+      AIRTABLE_TABLE_CLIENTES: ${AIRTABLE_TABLE_CLIENTES}
+      AIRTABLE_TABLE_PRODUCTOS: ${AIRTABLE_TABLE_PRODUCTOS}
+      AIRTABLE_TABLE_INVENTARIO: ${AIRTABLE_TABLE_INVENTARIO}
+      AIRTABLE_TABLE_PEDIDOS: ${AIRTABLE_TABLE_PEDIDOS}
+      AIRTABLE_TABLE_PARTIDAS: ${AIRTABLE_TABLE_PARTIDAS}
       DB_HOST: ${DB_HOST}
       DB_PORT: ${DB_PORT}
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_KEY: ${SUPABASE_KEY}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY}
     # Solo para desarrollo: puedes mapear el volumen para editar scripts
     # volumes:
     #   - ./scripts:/app/scripts
@@ -37,4 +45,4 @@ services:
       SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY}
     depends_on:
       - etl-service # El dashboard debe esperar a que el ETL esté corriendo (o al menos exista)
-    # Healthcheck para esperar a que el DB esté listo (más avanzado)
+    command: streamlit run dashboard/app.py --server.port=8501 --server.address=0.0.0.0

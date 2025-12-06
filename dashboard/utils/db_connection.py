@@ -1,8 +1,19 @@
 # dashboard/utils/db_connection.py
 import os
-from supabase import create_client, Client
+import sys
+from pathlib import Path
+from dotenv import load_dotenv
+from supabase import create_client
 
-def get_supabase_client() -> Client:
+# Cargar variables de entorno desde .env
+env_path = Path(__file__).parent.parent.parent / ".env"
+if env_path.exists():
+    load_dotenv(env_path)
+else:
+    # Intentar cargar desde el directorio actual
+    load_dotenv()
+
+def get_supabase_client():
     """Inicializa y retorna el cliente de Supabase."""
     
     # Es crucial usar la SERVICE_ROLE KEY para evitar RLS (Row Level Security) 
@@ -12,10 +23,22 @@ def get_supabase_client() -> Client:
     url: str = os.getenv("SUPABASE_URL")
     key: str = os.getenv("SUPABASE_SERVICE_KEY") 
     
-    # Fallback si no está en el entorno (solo para testing local si es necesario)
-    if not url or not key:
-        print("¡ADVERTENCIA! SUPABASE_URL o SUPABASE_SERVICE_KEY no encontrados en el entorno.")
-        # Aquí puedes poner valores de prueba si es necesario, pero es mejor usar os.getenv
-        # Asegúrate de cargar las variables de entorno si ejecutas esto localmente.
-
-    return create_client(url, key)
+    # Validación de variables requeridas
+    if not url:
+        raise ValueError(
+            "❌ SUPABASE_URL no está configurada. "
+            "Verifica que el archivo .env existe y contiene SUPABASE_URL"
+        )
+    
+    if not key:
+        raise ValueError(
+            "❌ SUPABASE_SERVICE_KEY no está configurada. "
+            "Verifica que el archivo .env contiene SUPABASE_SERVICE_KEY"
+        )
+    
+    try:
+        # Crear cliente sin parámetros adicionales que causaban error
+        client = create_client(url, key)
+        return client
+    except Exception as e:
+        raise Exception(f"Error al conectar a Supabase: {str(e)}")

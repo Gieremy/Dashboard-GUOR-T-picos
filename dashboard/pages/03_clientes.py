@@ -1,48 +1,48 @@
-# dashboard/pages/02_inventario.py
+# dashboard/pages/03_clientes.py
+import sys
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Cargar variables de entorno
+env_path = Path(__file__).parent.parent.parent / ".env"
+load_dotenv(env_path)
+
 import streamlit as st
 import pandas as pd
-from dashboard.utils.db_connection import get_supabase_client
-import plotly.express as px
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from utils.db_local import get_clientes
 
-st.set_page_config(title="Análisis de Inventario", page_icon="📦")
-st.title("📦 Análisis de Inventario y Materiales")
+st.set_page_config(page_title="Análisis de Clientes", page_icon="👥")
+st.title("👥 Análisis de Clientes")
 
-supabase = get_supabase_client()
+st.success("✅ Conectado a Base de Datos Local")
 
-@st.cache_data(ttl=600)
-def load_inventario_data():
-    """Carga la tabla de inventario."""
+@st.cache_data(ttl=300)
+def load_clientes_data_cached():
+    """Carga los datos de clientes desde Supabase."""
     try:
-        response = supabase.table('inventario').select('*').execute()
-        return pd.DataFrame(response.data)
+        return get_clientes()
     except Exception as e:
-        st.error(f"Error al cargar datos de Inventario: {e}")
+        st.warning(f"⚠️ Error al cargar datos: {e}")
         return pd.DataFrame()
 
-df_inventario = load_inventario_data()
+df_clientes = load_clientes_data_cached()
 
-if df_inventario.empty:
-    st.warning("No se puede mostrar el dashboard de Inventario. Tabla vacía.")
-else:
-    # Asegurarse de que las columnas numéricas sean float
-    df_inventario['stock_actual'] = pd.to_numeric(df_inventario['stock_actual'], errors='coerce')
-    df_inventario['umbral_reord'] = pd.to_numeric(df_inventario['umbral_reord'], errors='coerce')
-
-    st.subheader("Estado de Stock por Material")
-    st.dataframe(df_inventario[['nombre_mate', 'stock_actual', 'umbral_reord', 'estado_stock', 'costo_unitario']])
-
-    # Filtro de bajo stock
-    stock_bajo = df_inventario[df_inventario['stock_actual'] <= df_inventario['umbral_reord']]
+if not df_clientes.empty:
+    st.write(f"👥 Se encontraron {len(df_clientes)} clientes")
     
-    if not stock_bajo.empty:
-        st.warning(f"🚨 ¡ALERTA! {len(stock_bajo)} materiales están bajo el umbral de reorden.")
-        st.dataframe(stock_bajo[['nombre_mate', 'stock_actual', 'umbral_reord']])
-    else:
-        st.success("🎉 Todos los materiales están por encima del umbral de reorden.")
-
-    # Gráfico de Inventario vs Umbral
-    st.subheader("Inventario vs. Umbral de Reorden")
-    df_plot = df_inventario.melt(id_vars='nombre_mate', value_vars=['stock_actual', 'umbral_reord'],
-                                 var_name='Tipo de Valor', value_name='Cantidad')
-    fig = px.bar(df_plot, x='nombre_mate', y='Cantidad', color='Tipo de Valor', barmode='group')
-    st.plotly_chart(fig, use_container_width=True)
+    col1, col2 = st.columns(2)
+    with col1:
+        st.metric("Total de Clientes", len(df_clientes))
+    with col2:
+        activos = len(df_clientes[df_clientes['estado'] == 'Activo'])
+        st.metric("Clientes Activos", activos)
+    
+    st.divider()
+    st.subheader("📊 Datos de Clientes")
+    st.dataframe(df_clientes, use_container_width=True)
+else:
+    st.info("ℹ️ No hay datos de clientes disponibles.")

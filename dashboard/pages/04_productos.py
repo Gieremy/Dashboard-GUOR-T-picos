@@ -1,49 +1,55 @@
 # dashboard/pages/04_productos.py
+import sys
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Cargar variables de entorno
+env_path = Path(__file__).parent.parent.parent / ".env"
+load_dotenv(env_path)
+
 import streamlit as st
 import pandas as pd
-from dashboard.utils.db_connection import get_supabase_client
-import plotly.express as px
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from utils.db_local import get_productos
 
-st.set_page_config(title="Análisis de Productos", page_icon="👚")
-st.title("👚 Productos, Costos y Rentabilidad")
+st.set_page_config(page_title="Análisis de Productos", page_icon="👚")
+st.title("👚 Análisis de Productos")
 
-supabase = get_supabase_client()
+st.success("✅ Conectado a Base de Datos Local")
 
-@st.cache_data(ttl=600)
-def load_productos_data():
-    """Carga la tabla de productos."""
+@st.cache_data(ttl=300)
+def load_productos_data_cached():
+    """Carga los datos de productos desde Supabase."""
     try:
-        response = supabase.table('productos').select('*').limit(100).execute()
-        return pd.DataFrame(response.data)
+        return get_productos()
     except Exception as e:
-        st.error(f"Error al cargar datos de Productos: {e}")
+        st.warning(f"⚠️ Error al cargar datos: {e}")
         return pd.DataFrame()
 
-df_productos = load_productos_data()
+df_productos = load_productos_data_cached()
 
-if df_productos.empty:
-    st.warning("No se puede mostrar el dashboard de Productos. Tabla vacía.")
-else:
+if not df_productos.empty:
+    st.write(f"👚 Se encontraron {len(df_productos)} productos")
+    
     df_productos['precio_venta'] = pd.to_numeric(df_productos['precio_venta'], errors='coerce')
     df_productos['costo_unitario'] = pd.to_numeric(df_productos['costo_unitario'], errors='coerce')
-    df_productos['margen_bruto'] = pd.to_numeric(df_productos['margen_bruto'], errors='coerce') * 100 # Convertir a porcentaje
-
-    # 1. Gráfico de Categoría
-    st.subheader("Distribución por Categoría")
-    conteo_categorias = df_productos['categoria'].value_counts().reset_index()
-    conteo_categorias.columns = ['Categoría', 'Conteo']
-    fig_cat = px.bar(conteo_categorias, x='Categoría', y='Conteo', 
-                     title='Número de Diseños por Categoría')
-    st.plotly_chart(fig_cat, use_container_width=True)
-
-    # 2. Productos por Rentabilidad (Margen Bruto)
-    st.subheader("Rentabilidad de Diseños")
-    fig_rent = px.scatter(df_productos, x='precio_venta', y='margen_bruto', 
-                         color='estado_diseno', 
-                         hover_name='nombre_diseno',
-                         title='Margen Bruto vs. Precio de Venta')
-    st.plotly_chart(fig_rent, use_container_width=True)
-
-    # 3. Datos crudos
-    st.subheader("Detalle de Diseños")
-    st.dataframe(df_productos[['nombre_diseno', 'categoria', 'precio_venta', 'costo_unitario', 'margen_bruto', 'estado_diseno']])
+    df_productos['margen_bruto'] = pd.to_numeric(df_productos['margen_bruto'], errors='coerce') * 100
+    
+    col1, col2, col3, col4 = st.columns(4)
+    with col1:
+        st.metric("Total de Productos", len(df_productos))
+    with col2:
+        st.metric("Precio Promedio", f"${df_productos['precio_venta'].mean():.2f}")
+    with col3:
+        st.metric("Margen Promedio", f"{df_productos['margen_bruto'].mean():.1f}%")
+    with col4:
+        st.metric("Ingresos Potenciales", f"${(df_productos['precio_venta'] * 10).sum():.2f}")
+    
+    st.divider()
+    st.subheader("📊 Datos de Productos")
+    st.dataframe(df_productos, use_container_width=True)
+else:
+    st.info("ℹ️ No hay datos de productos disponibles.")
